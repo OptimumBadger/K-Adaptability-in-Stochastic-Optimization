@@ -1,0 +1,943 @@
+================================================================================
+EVALUATION PHASE RESULTS - FACILITY LOCATION
+================================================================================
+
+Instance: cap111.txt
+Total samples: 300
+Valid samples (evaluated): 300
+Selected policies (K): 1
+
+--------------------------------------------------------------------------------
+WAIT-AND-SEE COST
+--------------------------------------------------------------------------------
+Average wait-and-see cost: 507188.7
+Successful solves: 300
+Failed solves: 0
+Total work units: 30.57
+
+--------------------------------------------------------------------------------
+MODEL COST
+--------------------------------------------------------------------------------
+Average model cost: 533245.8
+Successful solves: 300
+Failed solves: 0
+Total work units: 1.82
+Average work units per scenario: 0.01
+
+--------------------------------------------------------------------------------
+PERFORMANCE METRICS
+--------------------------------------------------------------------------------
+Model gap: 0.0514
+
+--------------------------------------------------------------------------------
+DETAILED COSTS
+--------------------------------------------------------------------------------
+Wait-and-see costs (one per line):
+  Scenario 1: 640365.13
+  Scenario 2: 624741.09
+  Scenario 3: 375200.38
+  Scenario 4: 664018.38
+  Scenario 5: 543146.76
+  Scenario 6: 492570.68
+  Scenario 7: 394497.85
+  Scenario 8: 489410.11
+  Scenario 9: 723205.87
+  Scenario 10: 477673.04
+  Scenario 11: 450774.68
+  Scenario 12: 404350.85
+  Scenario 13: 318276.09
+  Scenario 14: 769864.66
+  Scenario 15: 595156.33
+  Scenario 16: 427783.42
+  Scenario 17: 541890.17
+  Scenario 18: 246841.76
+  Scenario 19: 424855.46
+  Scenario 20: 404165.12
+  Scenario 21: 630989.15
+  Scenario 22: 460572.16
+  Scenario 23: 522304.42
+  Scenario 24: 487697.48
+  Scenario 25: 657110.54
+  Scenario 26: 891404.28
+  Scenario 27: 256801.97
+  Scenario 28: 537563.87
+  Scenario 29: 406089.68
+  Scenario 30: 791157.59
+  Scenario 31: 500190.15
+  Scenario 32: 611860.54
+  Scenario 33: 298440.93
+  Scenario 34: 608633.89
+  Scenario 35: 370781.69
+  Scenario 36: 392967.16
+  Scenario 37: 280069.8
+  Scenario 38: 713557.47
+  Scenario 39: 682752.31
+  Scenario 40: 577492.26
+  Scenario 41: 460177.25
+  Scenario 42: 538695.61
+  Scenario 43: 508241.67
+  Scenario 44: 585119.39
+  Scenario 45: 505183.94
+  Scenario 46: 707992.0
+  Scenario 47: 244573.77
+  Scenario 48: 806127.51
+  Scenario 49: 393826.87
+  Scenario 50: 543918.29
+  Scenario 51: 331989.73
+  Scenario 52: 531575.57
+  Scenario 53: 627554.67
+  Scenario 54: 618422.91
+  Scenario 55: 510127.06
+  Scenario 56: 367068.1
+  Scenario 57: 464832.58
+  Scenario 58: 671153.75
+  Scenario 59: 285274.13
+  Scenario 60: 426229.6
+  Scenario 61: 417197.68
+  Scenario 62: 262154.57
+  Scenario 63: 629607.18
+  Scenario 64: 129192.7
+  Scenario 65: 696725.6
+  Scenario 66: 611260.41
+  Scenario 67: 440882.83
+  Scenario 68: 527364.64
+  Scenario 69: 513283.82
+  Scenario 70: 593345.62
+  Scenario 71: 456964.9
+  Scenario 72: 327978.79
+  Scenario 73: 457171.17
+  Scenario 74: 210728.58
+  Scenario 75: 546525.28
+  Scenario 76: 409486.61
+  Scenario 77: 508053.45
+  Scenario 78: 738686.36
+  Scenario 79: 273734.37
+  Scenario 80: 543752.06
+  Scenario 81: 673856.36
+  Scenario 82: 672606.31
+  Scenario 83: 489690.06
+  Scenario 84: 784588.86
+  Scenario 85: 452058.11
+  Scenario 86: 411943.88
+  Scenario 87: 565951.35
+  Scenario 88: 663040.58
+  Scenario 89: 758591.8
+  Scenario 90: 516136.9
+  Scenario 91: 490255.29
+  Scenario 92: 542481.49
+  Scenario 93: 352548.03
+  Scenario 94: 601253.21
+  Scenario 95: 395242.59
+  Scenario 96: 697735.19
+  Scenario 97: 480666.33
+  Scenario 98: 276422.04
+  Scenario 99: 671417.13
+  Scenario 100: 658153.99
+  Scenario 101: 692626.11
+  Scenario 102: 279030.13
+  Scenario 103: 732649.96
+  Scenario 104: 537754.09
+  Scenario 105: 540967.56
+  Scenario 106: 395304.39
+  Scenario 107: 397222.5
+  Scenario 108: 450886.79
+  Scenario 109: 394439.88
+  Scenario 110: 612855.96
+  Scenario 111: 472187.43
+  Scenario 112: 537181.23
+  Scenario 113: 507774.06
+  Scenario 114: 561445.12
+  Scenario 115: 384101.28
+  Scenario 116: 568068.19
+  Scenario 117: 576132.78
+  Scenario 118: 368106.1
+  Scenario 119: 511811.29
+  Scenario 120: 470418.08
+  Scenario 121: 509695.35
+  Scenario 122: 510089.36
+  Scenario 123: 398267.48
+  Scenario 124: 488951.13
+  Scenario 125: 648063.23
+  Scenario 126: 451395.79
+  Scenario 127: 530667.03
+  Scenario 128: 355103.72
+  Scenario 129: 468859.11
+  Scenario 130: 751900.85
+  Scenario 131: 653208.66
+  Scenario 132: 351070.35
+  Scenario 133: 607209.51
+  Scenario 134: 608827.57
+  Scenario 135: 636149.9
+  Scenario 136: 600420.9
+  Scenario 137: 574320.53
+  Scenario 138: 884779.0
+  Scenario 139: 626371.66
+  Scenario 140: 304046.76
+  Scenario 141: 499254.48
+  Scenario 142: 741304.47
+  Scenario 143: 225701.95
+  Scenario 144: 434586.7
+  Scenario 145: 332783.04
+  Scenario 146: 236170.98
+  Scenario 147: 614902.77
+  Scenario 148: 416053.72
+  Scenario 149: 330587.48
+  Scenario 150: 260253.82
+  Scenario 151: 698919.58
+  Scenario 152: 448776.65
+  Scenario 153: 392158.25
+  Scenario 154: 613060.92
+  Scenario 155: 274864.78
+  Scenario 156: 314080.15
+  Scenario 157: 457719.35
+  Scenario 158: 659726.81
+  Scenario 159: 465464.26
+  Scenario 160: 349988.65
+  Scenario 161: 368990.88
+  Scenario 162: 632762.11
+  Scenario 163: 754982.99
+  Scenario 164: 395805.69
+  Scenario 165: 545163.25
+  Scenario 166: 313947.84
+  Scenario 167: 344575.75
+  Scenario 168: 644354.04
+  Scenario 169: 420464.78
+  Scenario 170: 269272.16
+  Scenario 171: 595200.59
+  Scenario 172: 678311.58
+  Scenario 173: 516383.09
+  Scenario 174: 455196.1
+  Scenario 175: 596952.79
+  Scenario 176: 569653.87
+  Scenario 177: 465808.33
+  Scenario 178: 540668.62
+  Scenario 179: 173299.71
+  Scenario 180: 686266.1
+  Scenario 181: 916984.01
+  Scenario 182: 228009.71
+  Scenario 183: 498617.24
+  Scenario 184: 516403.76
+  Scenario 185: 786717.26
+  Scenario 186: 835636.47
+  Scenario 187: 453354.79
+  Scenario 188: 481684.58
+  Scenario 189: 484413.94
+  Scenario 190: 395418.3
+  Scenario 191: 478910.81
+  Scenario 192: 447703.81
+  Scenario 193: 667150.58
+  Scenario 194: 440899.67
+  Scenario 195: 690440.22
+  Scenario 196: 382355.9
+  Scenario 197: 492390.36
+  Scenario 198: 457407.47
+  Scenario 199: 561614.51
+  Scenario 200: 389708.09
+  Scenario 201: 650651.92
+  Scenario 202: 663682.98
+  Scenario 203: 492765.36
+  Scenario 204: 336886.5
+  Scenario 205: 697065.06
+  Scenario 206: 687494.76
+  Scenario 207: 615838.69
+  Scenario 208: 440496.81
+  Scenario 209: 522925.1
+  Scenario 210: 455559.04
+  Scenario 211: 598715.61
+  Scenario 212: 612730.74
+  Scenario 213: 671082.03
+  Scenario 214: 509354.28
+  Scenario 215: 466585.4
+  Scenario 216: 440925.71
+  Scenario 217: 247719.12
+  Scenario 218: 390450.22
+  Scenario 219: 431774.92
+  Scenario 220: 341499.58
+  Scenario 221: 482583.27
+  Scenario 222: 691207.12
+  Scenario 223: 591248.24
+  Scenario 224: 530272.66
+  Scenario 225: 589364.02
+  Scenario 226: 528169.01
+  Scenario 227: 421067.58
+  Scenario 228: 362735.79
+  Scenario 229: 393365.38
+  Scenario 230: 314884.55
+  Scenario 231: 402071.01
+  Scenario 232: 390616.46
+  Scenario 233: 339194.54
+  Scenario 234: 362183.5
+  Scenario 235: 359305.98
+  Scenario 236: 332901.65
+  Scenario 237: 391839.51
+  Scenario 238: 459498.03
+  Scenario 239: 506797.82
+  Scenario 240: 506693.42
+  Scenario 241: 337319.41
+  Scenario 242: 454579.24
+  Scenario 243: 678622.73
+  Scenario 244: 539613.81
+  Scenario 245: 667890.56
+  Scenario 246: 454469.99
+  Scenario 247: 185597.83
+  Scenario 248: 554758.4
+  Scenario 249: 237174.12
+  Scenario 250: 551113.42
+  Scenario 251: 528009.51
+  Scenario 252: 560654.78
+  Scenario 253: 750453.6
+  Scenario 254: 553703.02
+  Scenario 255: 545915.88
+  Scenario 256: 474881.36
+  Scenario 257: 768801.31
+  Scenario 258: 660373.82
+  Scenario 259: 719352.92
+  Scenario 260: 500857.24
+  Scenario 261: 552665.76
+  Scenario 262: 590981.21
+  Scenario 263: 467562.49
+  Scenario 264: 601851.79
+  Scenario 265: 671437.86
+  Scenario 266: 1.29018693e6
+  Scenario 267: 527921.66
+  Scenario 268: 200088.11
+  Scenario 269: 559536.7
+  Scenario 270: 406877.46
+  Scenario 271: 589117.42
+  Scenario 272: 306721.23
+  Scenario 273: 342668.12
+  Scenario 274: 419971.6
+  Scenario 275: 182324.14
+  Scenario 276: 570101.89
+  Scenario 277: 534995.93
+  Scenario 278: 744021.34
+  Scenario 279: 606926.61
+  Scenario 280: 513320.56
+  Scenario 281: 338167.42
+  Scenario 282: 564600.26
+  Scenario 283: 295491.44
+  Scenario 284: 474469.04
+  Scenario 285: 558103.69
+  Scenario 286: 454045.03
+  Scenario 287: 462009.74
+  Scenario 288: 382859.43
+  Scenario 289: 289678.71
+  Scenario 290: 245335.21
+  Scenario 291: 716617.1
+  Scenario 292: 657668.06
+  Scenario 293: 383926.75
+  Scenario 294: 800821.83
+  Scenario 295: 670128.83
+  Scenario 296: 578790.34
+  Scenario 297: 904698.81
+  Scenario 298: 574530.49
+  Scenario 299: 342352.87
+  Scenario 300: 274043.38
+
+Model costs (one per line, only for valid samples):
+  Valid sample 1: 663362.86
+  Valid sample 2: 650029.2
+  Valid sample 3: 402674.52
+  Valid sample 4: 689586.33
+  Valid sample 5: 556379.52
+  Valid sample 6: 498112.68
+  Valid sample 7: 412798.77
+  Valid sample 8: 498137.85
+  Valid sample 9: 752156.46
+  Valid sample 10: 485375.29
+  Valid sample 11: 454987.9
+  Valid sample 12: 427257.89
+  Valid sample 13: 376590.66
+  Valid sample 14: 790408.16
+  Valid sample 15: 612349.88
+  Valid sample 16: 434444.67
+  Valid sample 17: 553249.84
+  Valid sample 18: 341871.92
+  Valid sample 19: 444216.89
+  Valid sample 20: 415659.53
+  Valid sample 21: 654412.44
+  Valid sample 22: 468318.94
+  Valid sample 23: 537707.32
+  Valid sample 24: 496467.8
+  Valid sample 25: 684793.35
+  Valid sample 26: 945805.9
+  Valid sample 27: 349121.4
+  Valid sample 28: 548433.07
+  Valid sample 29: 419304.41
+  Valid sample 30: 823527.81
+  Valid sample 31: 507247.26
+  Valid sample 32: 631654.76
+  Valid sample 33: 364201.16
+  Valid sample 34: 625254.92
+  Valid sample 35: 404824.73
+  Valid sample 36: 410181.64
+  Valid sample 37: 353859.44
+  Valid sample 38: 737204.81
+  Valid sample 39: 709670.13
+  Valid sample 40: 590197.89
+  Valid sample 41: 464448.95
+  Valid sample 42: 550056.72
+  Valid sample 43: 523424.94
+  Valid sample 44: 598324.28
+  Valid sample 45: 515726.82
+  Valid sample 46: 722374.67
+  Valid sample 47: 337193.52
+  Valid sample 48: 840757.18
+  Valid sample 49: 415112.49
+  Valid sample 50: 558532.97
+  Valid sample 51: 375972.65
+  Valid sample 52: 540055.03
+  Valid sample 53: 645435.61
+  Valid sample 54: 636245.52
+  Valid sample 55: 518878.45
+  Valid sample 56: 394015.64
+  Valid sample 57: 469216.78
+  Valid sample 58: 702489.1
+  Valid sample 59: 345912.31
+  Valid sample 60: 437117.69
+  Valid sample 61: 430301.37
+  Valid sample 62: 345254.16
+  Valid sample 63: 663684.06
+  Valid sample 64: 296012.33
+  Valid sample 65: 712651.81
+  Valid sample 66: 630562.28
+  Valid sample 67: 447913.42
+  Valid sample 68: 541702.52
+  Valid sample 69: 526435.63
+  Valid sample 70: 614042.92
+  Valid sample 71: 461365.57
+  Valid sample 72: 381947.2
+  Valid sample 73: 460556.51
+  Valid sample 74: 328166.38
+  Valid sample 75: 561767.57
+  Valid sample 76: 415918.1
+  Valid sample 77: 512414.29
+  Valid sample 78: 767792.47
+  Valid sample 79: 348658.47
+  Valid sample 80: 557490.44
+  Valid sample 81: 699032.68
+  Valid sample 82: 695321.85
+  Valid sample 83: 496076.75
+  Valid sample 84: 816945.99
+  Valid sample 85: 453914.43
+  Valid sample 86: 435388.47
+  Valid sample 87: 579938.44
+  Valid sample 88: 683253.85
+  Valid sample 89: 784326.02
+  Valid sample 90: 527494.18
+  Valid sample 91: 498949.05
+  Valid sample 92: 551232.16
+  Valid sample 93: 395785.95
+  Valid sample 94: 625776.39
+  Valid sample 95: 408764.22
+  Valid sample 96: 718771.81
+  Valid sample 97: 486598.65
+  Valid sample 98: 349793.78
+  Valid sample 99: 687848.93
+  Valid sample 100: 686009.47
+  Valid sample 101: 723070.63
+  Valid sample 102: 349621.35
+  Valid sample 103: 772225.49
+  Valid sample 104: 547932.65
+  Valid sample 105: 553313.26
+  Valid sample 106: 417821.12
+  Valid sample 107: 413447.19
+  Valid sample 108: 452924.81
+  Valid sample 109: 408117.88
+  Valid sample 110: 625928.23
+  Valid sample 111: 479183.35
+  Valid sample 112: 549176.62
+  Valid sample 113: 518936.44
+  Valid sample 114: 575741.9
+  Valid sample 115: 419579.39
+  Valid sample 116: 583210.68
+  Valid sample 117: 593297.95
+  Valid sample 118: 398225.16
+  Valid sample 119: 523698.52
+  Valid sample 120: 476849.47
+  Valid sample 121: 519640.62
+  Valid sample 122: 523094.96
+  Valid sample 123: 412007.65
+  Valid sample 124: 497824.56
+  Valid sample 125: 661003.32
+  Valid sample 126: 454849.32
+  Valid sample 127: 542365.39
+  Valid sample 128: 388427.87
+  Valid sample 129: 471973.97
+  Valid sample 130: 767204.29
+  Valid sample 131: 676344.95
+  Valid sample 132: 389883.23
+  Valid sample 133: 625139.54
+  Valid sample 134: 631273.56
+  Valid sample 135: 647628.6
+  Valid sample 136: 614677.01
+  Valid sample 137: 589247.91
+  Valid sample 138: 914584.53
+  Valid sample 139: 649821.04
+  Valid sample 140: 365754.4
+  Valid sample 141: 507995.24
+  Valid sample 142: 756412.39
+  Valid sample 143: 327594.76
+  Valid sample 144: 434586.7
+  Valid sample 145: 376141.95
+  Valid sample 146: 327832.77
+  Valid sample 147: 632122.28
+  Valid sample 148: 422120.53
+  Valid sample 149: 385324.72
+  Valid sample 150: 344600.8
+  Valid sample 151: 723020.19
+  Valid sample 152: 450881.5
+  Valid sample 153: 405945.16
+  Valid sample 154: 629908.95
+  Valid sample 155: 350113.84
+  Valid sample 156: 374103.48
+  Valid sample 157: 462314.89
+  Valid sample 158: 675171.71
+  Valid sample 159: 469034.07
+  Valid sample 160: 383960.6
+  Valid sample 161: 398144.67
+  Valid sample 162: 651455.69
+  Valid sample 163: 781526.07
+  Valid sample 164: 412621.61
+  Valid sample 165: 557631.17
+  Valid sample 166: 363641.19
+  Valid sample 167: 387503.08
+  Valid sample 168: 661413.72
+  Valid sample 169: 436591.05
+  Valid sample 170: 360734.57
+  Valid sample 171: 609462.31
+  Valid sample 172: 696541.12
+  Valid sample 173: 524982.61
+  Valid sample 174: 459993.83
+  Valid sample 175: 608250.83
+  Valid sample 176: 586705.53
+  Valid sample 177: 468540.52
+  Valid sample 178: 551816.24
+  Valid sample 179: 309575.34
+  Valid sample 180: 713080.97
+  Valid sample 181: 963902.54
+  Valid sample 182: 329068.07
+  Valid sample 183: 505844.1
+  Valid sample 184: 529520.51
+  Valid sample 185: 828548.45
+  Valid sample 186: 878547.54
+  Valid sample 187: 458390.3
+  Valid sample 188: 491053.61
+  Valid sample 189: 492871.22
+  Valid sample 190: 404101.84
+  Valid sample 191: 485179.42
+  Valid sample 192: 451531.19
+  Valid sample 193: 692948.54
+  Valid sample 194: 449194.62
+  Valid sample 195: 714751.66
+  Valid sample 196: 412314.5
+  Valid sample 197: 501147.35
+  Valid sample 198: 462348.21
+  Valid sample 199: 575393.37
+  Valid sample 200: 415222.92
+  Valid sample 201: 675991.5
+  Valid sample 202: 684605.85
+  Valid sample 203: 502541.01
+  Valid sample 204: 377930.03
+  Valid sample 205: 718037.27
+  Valid sample 206: 712532.42
+  Valid sample 207: 634194.05
+  Valid sample 208: 442676.5
+  Valid sample 209: 533810.75
+  Valid sample 210: 459236.41
+  Valid sample 211: 616215.64
+  Valid sample 212: 626646.97
+  Valid sample 213: 695672.05
+  Valid sample 214: 524159.75
+  Valid sample 215: 473420.53
+  Valid sample 216: 444201.62
+  Valid sample 217: 340145.51
+  Valid sample 218: 418202.48
+  Valid sample 219: 441054.28
+  Valid sample 220: 379789.69
+  Valid sample 221: 489108.49
+  Valid sample 222: 720354.75
+  Valid sample 223: 609345.17
+  Valid sample 224: 543858.79
+  Valid sample 225: 607059.71
+  Valid sample 226: 543417.04
+  Valid sample 227: 430057.44
+  Valid sample 228: 393280.22
+  Valid sample 229: 406923.4
+  Valid sample 230: 371770.83
+  Valid sample 231: 410062.24
+  Valid sample 232: 410322.23
+  Valid sample 233: 383702.71
+  Valid sample 234: 396740.99
+  Valid sample 235: 402446.29
+  Valid sample 236: 379502.72
+  Valid sample 237: 415139.85
+  Valid sample 238: 462116.99
+  Valid sample 239: 516808.13
+  Valid sample 240: 523090.21
+  Valid sample 241: 385331.39
+  Valid sample 242: 457243.64
+  Valid sample 243: 700243.96
+  Valid sample 244: 554085.03
+  Valid sample 245: 687734.22
+  Valid sample 246: 458154.54
+  Valid sample 247: 323169.67
+  Valid sample 248: 566868.73
+  Valid sample 249: 331237.43
+  Valid sample 250: 564895.74
+  Valid sample 251: 537652.9
+  Valid sample 252: 573292.19
+  Valid sample 253: 781001.67
+  Valid sample 254: 568417.99
+  Valid sample 255: 559692.51
+  Valid sample 256: 482134.89
+  Valid sample 257: 811012.62
+  Valid sample 258: 676757.16
+  Valid sample 259: 748598.1
+  Valid sample 260: 517476.01
+  Valid sample 261: 573218.59
+  Valid sample 262: 606412.46
+  Valid sample 263: 473852.89
+  Valid sample 264: 615369.93
+  Valid sample 265: 690128.01
+  Valid sample 266: 1.36319167e6
+  Valid sample 267: 541502.84
+  Valid sample 268: 318126.02
+  Valid sample 269: 571446.03
+  Valid sample 270: 424866.16
+  Valid sample 271: 602494.6
+  Valid sample 272: 365827.5
+  Valid sample 273: 386594.88
+  Valid sample 274: 430783.61
+  Valid sample 275: 310235.77
+  Valid sample 276: 581730.21
+  Valid sample 277: 548422.75
+  Valid sample 278: 762146.58
+  Valid sample 279: 617422.47
+  Valid sample 280: 522917.96
+  Valid sample 281: 376800.47
+  Valid sample 282: 573393.2
+  Valid sample 283: 356464.31
+  Valid sample 284: 481479.91
+  Valid sample 285: 572630.71
+  Valid sample 286: 460564.59
+  Valid sample 287: 467962.69
+  Valid sample 288: 403359.96
+  Valid sample 289: 355288.01
+  Valid sample 290: 337386.78
+  Valid sample 291: 743677.85
+  Valid sample 292: 675568.95
+  Valid sample 293: 408915.25
+  Valid sample 294: 836186.52
+  Valid sample 295: 694743.28
+  Valid sample 296: 596979.51
+  Valid sample 297: 955495.4
+  Valid sample 298: 587213.61
+  Valid sample 299: 384397.66
+  Valid sample 300: 352048.44
+
+Second-stage work units per valid sample:
+  Valid sample 1: 0.01
+  Valid sample 2: 0.01
+  Valid sample 3: 0.01
+  Valid sample 4: 0.01
+  Valid sample 5: 0.01
+  Valid sample 6: 0.01
+  Valid sample 7: 0.01
+  Valid sample 8: 0.01
+  Valid sample 9: 0.01
+  Valid sample 10: 0.01
+  Valid sample 11: 0.01
+  Valid sample 12: 0.01
+  Valid sample 13: 0.01
+  Valid sample 14: 0.01
+  Valid sample 15: 0.01
+  Valid sample 16: 0.01
+  Valid sample 17: 0.01
+  Valid sample 18: 0.0
+  Valid sample 19: 0.01
+  Valid sample 20: 0.01
+  Valid sample 21: 0.01
+  Valid sample 22: 0.01
+  Valid sample 23: 0.01
+  Valid sample 24: 0.01
+  Valid sample 25: 0.01
+  Valid sample 26: 0.01
+  Valid sample 27: 0.0
+  Valid sample 28: 0.01
+  Valid sample 29: 0.01
+  Valid sample 30: 0.01
+  Valid sample 31: 0.01
+  Valid sample 32: 0.01
+  Valid sample 33: 0.01
+  Valid sample 34: 0.01
+  Valid sample 35: 0.01
+  Valid sample 36: 0.01
+  Valid sample 37: 0.01
+  Valid sample 38: 0.01
+  Valid sample 39: 0.01
+  Valid sample 40: 0.01
+  Valid sample 41: 0.01
+  Valid sample 42: 0.01
+  Valid sample 43: 0.01
+  Valid sample 44: 0.01
+  Valid sample 45: 0.01
+  Valid sample 46: 0.01
+  Valid sample 47: 0.0
+  Valid sample 48: 0.01
+  Valid sample 49: 0.01
+  Valid sample 50: 0.01
+  Valid sample 51: 0.01
+  Valid sample 52: 0.01
+  Valid sample 53: 0.01
+  Valid sample 54: 0.01
+  Valid sample 55: 0.01
+  Valid sample 56: 0.01
+  Valid sample 57: 0.01
+  Valid sample 58: 0.01
+  Valid sample 59: 0.01
+  Valid sample 60: 0.01
+  Valid sample 61: 0.01
+  Valid sample 62: 0.01
+  Valid sample 63: 0.01
+  Valid sample 64: 0.0
+  Valid sample 65: 0.01
+  Valid sample 66: 0.01
+  Valid sample 67: 0.01
+  Valid sample 68: 0.01
+  Valid sample 69: 0.01
+  Valid sample 70: 0.01
+  Valid sample 71: 0.01
+  Valid sample 72: 0.01
+  Valid sample 73: 0.01
+  Valid sample 74: 0.0
+  Valid sample 75: 0.01
+  Valid sample 76: 0.01
+  Valid sample 77: 0.01
+  Valid sample 78: 0.01
+  Valid sample 79: 0.01
+  Valid sample 80: 0.01
+  Valid sample 81: 0.01
+  Valid sample 82: 0.01
+  Valid sample 83: 0.01
+  Valid sample 84: 0.01
+  Valid sample 85: 0.01
+  Valid sample 86: 0.01
+  Valid sample 87: 0.01
+  Valid sample 88: 0.01
+  Valid sample 89: 0.01
+  Valid sample 90: 0.01
+  Valid sample 91: 0.01
+  Valid sample 92: 0.01
+  Valid sample 93: 0.01
+  Valid sample 94: 0.01
+  Valid sample 95: 0.01
+  Valid sample 96: 0.01
+  Valid sample 97: 0.01
+  Valid sample 98: 0.01
+  Valid sample 99: 0.01
+  Valid sample 100: 0.01
+  Valid sample 101: 0.01
+  Valid sample 102: 0.0
+  Valid sample 103: 0.01
+  Valid sample 104: 0.01
+  Valid sample 105: 0.01
+  Valid sample 106: 0.01
+  Valid sample 107: 0.01
+  Valid sample 108: 0.01
+  Valid sample 109: 0.01
+  Valid sample 110: 0.01
+  Valid sample 111: 0.01
+  Valid sample 112: 0.01
+  Valid sample 113: 0.01
+  Valid sample 114: 0.01
+  Valid sample 115: 0.01
+  Valid sample 116: 0.01
+  Valid sample 117: 0.01
+  Valid sample 118: 0.01
+  Valid sample 119: 0.01
+  Valid sample 120: 0.01
+  Valid sample 121: 0.01
+  Valid sample 122: 0.01
+  Valid sample 123: 0.01
+  Valid sample 124: 0.01
+  Valid sample 125: 0.01
+  Valid sample 126: 0.01
+  Valid sample 127: 0.01
+  Valid sample 128: 0.01
+  Valid sample 129: 0.01
+  Valid sample 130: 0.01
+  Valid sample 131: 0.01
+  Valid sample 132: 0.01
+  Valid sample 133: 0.01
+  Valid sample 134: 0.01
+  Valid sample 135: 0.01
+  Valid sample 136: 0.01
+  Valid sample 137: 0.01
+  Valid sample 138: 0.01
+  Valid sample 139: 0.01
+  Valid sample 140: 0.01
+  Valid sample 141: 0.01
+  Valid sample 142: 0.01
+  Valid sample 143: 0.0
+  Valid sample 144: 0.01
+  Valid sample 145: 0.01
+  Valid sample 146: 0.0
+  Valid sample 147: 0.01
+  Valid sample 148: 0.01
+  Valid sample 149: 0.01
+  Valid sample 150: 0.01
+  Valid sample 151: 0.01
+  Valid sample 152: 0.01
+  Valid sample 153: 0.01
+  Valid sample 154: 0.01
+  Valid sample 155: 0.01
+  Valid sample 156: 0.01
+  Valid sample 157: 0.01
+  Valid sample 158: 0.01
+  Valid sample 159: 0.01
+  Valid sample 160: 0.01
+  Valid sample 161: 0.01
+  Valid sample 162: 0.01
+  Valid sample 163: 0.01
+  Valid sample 164: 0.01
+  Valid sample 165: 0.01
+  Valid sample 166: 0.01
+  Valid sample 167: 0.01
+  Valid sample 168: 0.01
+  Valid sample 169: 0.01
+  Valid sample 170: 0.0
+  Valid sample 171: 0.01
+  Valid sample 172: 0.01
+  Valid sample 173: 0.01
+  Valid sample 174: 0.01
+  Valid sample 175: 0.01
+  Valid sample 176: 0.01
+  Valid sample 177: 0.01
+  Valid sample 178: 0.01
+  Valid sample 179: 0.0
+  Valid sample 180: 0.01
+  Valid sample 181: 0.01
+  Valid sample 182: 0.0
+  Valid sample 183: 0.01
+  Valid sample 184: 0.01
+  Valid sample 185: 0.01
+  Valid sample 186: 0.01
+  Valid sample 187: 0.01
+  Valid sample 188: 0.01
+  Valid sample 189: 0.01
+  Valid sample 190: 0.01
+  Valid sample 191: 0.01
+  Valid sample 192: 0.01
+  Valid sample 193: 0.01
+  Valid sample 194: 0.01
+  Valid sample 195: 0.01
+  Valid sample 196: 0.01
+  Valid sample 197: 0.01
+  Valid sample 198: 0.01
+  Valid sample 199: 0.01
+  Valid sample 200: 0.01
+  Valid sample 201: 0.01
+  Valid sample 202: 0.01
+  Valid sample 203: 0.01
+  Valid sample 204: 0.01
+  Valid sample 205: 0.01
+  Valid sample 206: 0.01
+  Valid sample 207: 0.01
+  Valid sample 208: 0.01
+  Valid sample 209: 0.01
+  Valid sample 210: 0.01
+  Valid sample 211: 0.01
+  Valid sample 212: 0.01
+  Valid sample 213: 0.01
+  Valid sample 214: 0.01
+  Valid sample 215: 0.01
+  Valid sample 216: 0.01
+  Valid sample 217: 0.0
+  Valid sample 218: 0.01
+  Valid sample 219: 0.01
+  Valid sample 220: 0.01
+  Valid sample 221: 0.01
+  Valid sample 222: 0.01
+  Valid sample 223: 0.01
+  Valid sample 224: 0.01
+  Valid sample 225: 0.01
+  Valid sample 226: 0.01
+  Valid sample 227: 0.01
+  Valid sample 228: 0.01
+  Valid sample 229: 0.01
+  Valid sample 230: 0.01
+  Valid sample 231: 0.01
+  Valid sample 232: 0.01
+  Valid sample 233: 0.01
+  Valid sample 234: 0.01
+  Valid sample 235: 0.01
+  Valid sample 236: 0.01
+  Valid sample 237: 0.01
+  Valid sample 238: 0.01
+  Valid sample 239: 0.01
+  Valid sample 240: 0.01
+  Valid sample 241: 0.01
+  Valid sample 242: 0.01
+  Valid sample 243: 0.01
+  Valid sample 244: 0.01
+  Valid sample 245: 0.01
+  Valid sample 246: 0.01
+  Valid sample 247: 0.0
+  Valid sample 248: 0.01
+  Valid sample 249: 0.0
+  Valid sample 250: 0.01
+  Valid sample 251: 0.01
+  Valid sample 252: 0.01
+  Valid sample 253: 0.01
+  Valid sample 254: 0.01
+  Valid sample 255: 0.01
+  Valid sample 256: 0.01
+  Valid sample 257: 0.01
+  Valid sample 258: 0.01
+  Valid sample 259: 0.01
+  Valid sample 260: 0.01
+  Valid sample 261: 0.01
+  Valid sample 262: 0.01
+  Valid sample 263: 0.01
+  Valid sample 264: 0.01
+  Valid sample 265: 0.01
+  Valid sample 266: 0.01
+  Valid sample 267: 0.01
+  Valid sample 268: 0.0
+  Valid sample 269: 0.01
+  Valid sample 270: 0.01
+  Valid sample 271: 0.01
+  Valid sample 272: 0.01
+  Valid sample 273: 0.01
+  Valid sample 274: 0.01
+  Valid sample 275: 0.0
+  Valid sample 276: 0.01
+  Valid sample 277: 0.01
+  Valid sample 278: 0.01
+  Valid sample 279: 0.01
+  Valid sample 280: 0.01
+  Valid sample 281: 0.01
+  Valid sample 282: 0.01
+  Valid sample 283: 0.01
+  Valid sample 284: 0.01
+  Valid sample 285: 0.01
+  Valid sample 286: 0.01
+  Valid sample 287: 0.01
+  Valid sample 288: 0.01
+  Valid sample 289: 0.01
+  Valid sample 290: 0.0
+  Valid sample 291: 0.01
+  Valid sample 292: 0.01
+  Valid sample 293: 0.01
+  Valid sample 294: 0.01
+  Valid sample 295: 0.01
+  Valid sample 296: 0.01
+  Valid sample 297: 0.01
+  Valid sample 298: 0.01
+  Valid sample 299: 0.01
+  Valid sample 300: 0.01
+
+================================================================================
+Results saved on: 2026-01-26 05:57:49
+================================================================================

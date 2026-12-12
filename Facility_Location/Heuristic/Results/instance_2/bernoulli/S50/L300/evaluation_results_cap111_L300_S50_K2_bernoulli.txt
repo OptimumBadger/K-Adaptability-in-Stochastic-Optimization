@@ -1,0 +1,193 @@
+================================================================================
+EVALUATION PHASE RESULTS - FACILITY LOCATION
+================================================================================
+
+Instance: cap111.txt
+Total samples: 50
+Valid samples (evaluated): 50
+Selected policies (K): 2
+
+--------------------------------------------------------------------------------
+WAIT-AND-SEE COST
+--------------------------------------------------------------------------------
+Average wait-and-see cost: 237784.26
+Successful solves: 50
+Failed solves: 0
+Total work units: 74.08
+
+--------------------------------------------------------------------------------
+MODEL COST
+--------------------------------------------------------------------------------
+Average model cost: 266077.12
+Successful solves: 50
+Failed solves: 0
+Total work units: 0.38
+Average work units per scenario: 0.01
+
+--------------------------------------------------------------------------------
+PERFORMANCE METRICS
+--------------------------------------------------------------------------------
+Model gap: 0.119
+
+--------------------------------------------------------------------------------
+DETAILED COSTS
+--------------------------------------------------------------------------------
+Wait-and-see costs (one per line):
+  Scenario 1: 178741.28
+  Scenario 2: 363899.48
+  Scenario 3: 160879.25
+  Scenario 4: 364608.45
+  Scenario 5: 114581.59
+  Scenario 6: 116876.59
+  Scenario 7: 280995.05
+  Scenario 8: 211088.46
+  Scenario 9: 127547.02
+  Scenario 10: 166281.45
+  Scenario 11: 96861.04
+  Scenario 12: 254228.26
+  Scenario 13: 315398.24
+  Scenario 14: 284992.38
+  Scenario 15: 123524.53
+  Scenario 16: 299549.75
+  Scenario 17: 151791.64
+  Scenario 18: 183352.45
+  Scenario 19: 222659.88
+  Scenario 20: 206622.49
+  Scenario 21: 145404.74
+  Scenario 22: 242094.7
+  Scenario 23: 384697.23
+  Scenario 24: 186861.24
+  Scenario 25: 298018.54
+  Scenario 26: 395930.7
+  Scenario 27: 332302.44
+  Scenario 28: 201146.64
+  Scenario 29: 288010.73
+  Scenario 30: 218722.99
+  Scenario 31: 214302.61
+  Scenario 32: 267009.31
+  Scenario 33: 336196.51
+  Scenario 34: 226463.4
+  Scenario 35: 171761.65
+  Scenario 36: 334670.15
+  Scenario 37: 213828.69
+  Scenario 38: 243174.14
+  Scenario 39: 211755.89
+  Scenario 40: 141150.7
+  Scenario 41: 204857.95
+  Scenario 42: 207332.92
+  Scenario 43: 240846.19
+  Scenario 44: 263506.06
+  Scenario 45: 183972.36
+  Scenario 46: 354568.88
+  Scenario 47: 453698.05
+  Scenario 48: 311748.29
+  Scenario 49: 244488.16
+  Scenario 50: 146211.94
+
+Model costs (one per line, only for valid samples):
+  Valid sample 1: 216312.72
+  Valid sample 2: 396209.45
+  Valid sample 3: 183416.54
+  Valid sample 4: 398005.54
+  Valid sample 5: 151090.67
+  Valid sample 6: 142771.72
+  Valid sample 7: 315414.32
+  Valid sample 8: 230953.25
+  Valid sample 9: 154948.61
+  Valid sample 10: 181173.71
+  Valid sample 11: 133898.62
+  Valid sample 12: 290492.22
+  Valid sample 13: 328967.95
+  Valid sample 14: 297869.9
+  Valid sample 15: 162867.76
+  Valid sample 16: 315166.64
+  Valid sample 17: 196870.55
+  Valid sample 18: 206466.23
+  Valid sample 19: 253452.52
+  Valid sample 20: 234142.68
+  Valid sample 21: 175225.47
+  Valid sample 22: 274880.66
+  Valid sample 23: 409784.19
+  Valid sample 24: 212601.23
+  Valid sample 25: 313848.94
+  Valid sample 26: 438953.26
+  Valid sample 27: 351522.43
+  Valid sample 28: 219547.12
+  Valid sample 29: 292473.14
+  Valid sample 30: 258579.26
+  Valid sample 31: 247747.29
+  Valid sample 32: 286621.45
+  Valid sample 33: 361957.26
+  Valid sample 34: 248271.74
+  Valid sample 35: 199286.91
+  Valid sample 36: 354069.05
+  Valid sample 37: 258698.41
+  Valid sample 38: 283535.86
+  Valid sample 39: 255017.28
+  Valid sample 40: 168576.73
+  Valid sample 41: 235117.8
+  Valid sample 42: 236946.43
+  Valid sample 43: 277267.26
+  Valid sample 44: 293691.45
+  Valid sample 45: 200561.02
+  Valid sample 46: 375809.85
+  Valid sample 47: 494899.98
+  Valid sample 48: 317663.18
+  Valid sample 49: 286845.24
+  Valid sample 50: 183364.53
+
+Second-stage work units per valid sample:
+  Valid sample 1: 0.01
+  Valid sample 2: 0.01
+  Valid sample 3: 0.01
+  Valid sample 4: 0.01
+  Valid sample 5: 0.01
+  Valid sample 6: 0.01
+  Valid sample 7: 0.01
+  Valid sample 8: 0.01
+  Valid sample 9: 0.01
+  Valid sample 10: 0.01
+  Valid sample 11: 0.01
+  Valid sample 12: 0.01
+  Valid sample 13: 0.01
+  Valid sample 14: 0.01
+  Valid sample 15: 0.01
+  Valid sample 16: 0.01
+  Valid sample 17: 0.01
+  Valid sample 18: 0.01
+  Valid sample 19: 0.01
+  Valid sample 20: 0.01
+  Valid sample 21: 0.01
+  Valid sample 22: 0.01
+  Valid sample 23: 0.01
+  Valid sample 24: 0.01
+  Valid sample 25: 0.01
+  Valid sample 26: 0.01
+  Valid sample 27: 0.01
+  Valid sample 28: 0.01
+  Valid sample 29: 0.01
+  Valid sample 30: 0.01
+  Valid sample 31: 0.01
+  Valid sample 32: 0.01
+  Valid sample 33: 0.01
+  Valid sample 34: 0.01
+  Valid sample 35: 0.01
+  Valid sample 36: 0.01
+  Valid sample 37: 0.01
+  Valid sample 38: 0.01
+  Valid sample 39: 0.01
+  Valid sample 40: 0.01
+  Valid sample 41: 0.01
+  Valid sample 42: 0.01
+  Valid sample 43: 0.01
+  Valid sample 44: 0.01
+  Valid sample 45: 0.01
+  Valid sample 46: 0.01
+  Valid sample 47: 0.01
+  Valid sample 48: 0.01
+  Valid sample 49: 0.01
+  Valid sample 50: 0.01
+
+================================================================================
+Results saved on: 2026-01-26 00:59:27
+================================================================================
