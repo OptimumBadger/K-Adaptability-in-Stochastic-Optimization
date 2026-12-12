@@ -185,15 +185,23 @@ end
 # PRICING SUBPROBLEM (Type 1)
 # =============================================================================
 
-function af_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, m_values, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; use_solution_pool::Bool=true, return_nodes::Bool=false, work_limit::Float64=Inf, analysis::Dict{Symbol,Any}=Dict{Symbol,Any}(), log_file=nothing, iteration=nothing)
+function af_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, m_values, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; use_solution_pool::Bool=true, return_nodes::Bool=false, work_limit::Float64=Inf, time_limit::Float64=Inf, analysis::Dict{Symbol,Any}=Dict{Symbol,Any}(), log_file=nothing, iteration=nothing)
     """Solve AF Pricing Type 1 for Facility Location"""
     nscen = length(scenarios)
-    
+
     model = Model(Gurobi.Optimizer)
     set_optimizer_attribute(model, "OutputFlag", 1)
     set_optimizer_attribute(model, "LogToConsole", 1)
     set_optimizer_attribute(model, "MIPGap", 0.01)
-    set_optimizer_attribute(model, "WorkLimit", 300)
+    # Time-mode support: set EITHER TimeLimit (time mode) OR WorkLimit (work mode),
+    # never both — setting both would let the smaller one end the solve
+    # prematurely.  In time mode the CG core has forwarded remaining wall-clock
+    # via `time_limit`; in work mode we fall back to DEFAULT_OPT_WORKLIMIT.
+    if isfinite(time_limit) && time_limit > 0.0
+        set_optimizer_attribute(model, "TimeLimit", time_limit)
+    else
+        set_optimizer_attribute(model, "WorkLimit", DEFAULT_OPT_WORKLIMIT)
+    end
     if use_solution_pool
         set_optimizer_attribute(model, "PoolSearchMode", 2)
         set_optimizer_attribute(model, "PoolSolutions", 10)
@@ -271,6 +279,7 @@ function af_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
     if analysis !== nothing
         analysis[:phase1_optimal] = ts == MOI.OPTIMAL
         analysis[:went_phase2] = false
+        analysis[:pricing_proven_optimal] = ts == MOI.OPTIMAL
     end
     if !(ts == MOI.OPTIMAL || ts == MOI.TIME_LIMIT || ts == MOI.OTHER_ERROR)
         return return_pricing_payload([zeros(nloc)], [Inf], pricing_work_units, return_nodes, model; analysis=analysis)
@@ -351,7 +360,7 @@ end
 # PRICING SUBPROBLEM (Type 2)
 # =============================================================================
 
-function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; use_solution_pool::Bool=true, return_nodes::Bool=false, work_limit::Float64=Inf, opt_worklimit::Float64=DEFAULT_OPT_WORKLIMIT, analysis::Dict{Symbol,Any}=Dict{Symbol,Any}(), log_file=nothing, iteration=nothing, pricing_cache::Union{Dict,Nothing}=nothing)
+function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; use_solution_pool::Bool=true, return_nodes::Bool=false, work_limit::Float64=Inf, opt_worklimit::Float64=DEFAULT_OPT_WORKLIMIT, time_limit::Float64=Inf, opt_time_limit::Float64=-1.0, analysis::Dict{Symbol,Any}=Dict{Symbol,Any}(), log_file=nothing, iteration=nothing, pricing_cache::Union{Dict,Nothing}=nothing)
     """Solve AF Pricing Type 2 for Facility Location using two-phase approach"""
     nscen = length(scenarios)
 
@@ -380,7 +389,7 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
 
         # Decision Variables
         @variable(model, x[1:nloc], Bin)
-        @variable(model, 0 <= x_s[1:nloc, 1:nscen] <= 1)
+        @variable(model, x_s[1:nloc, 1:nscen] >= 0)
         @variable(model, y[1:nloc, 1:ncust, 1:nscen] >= 0)
         @variable(model, b[1:ncust, 1:nscen] >= 0)
         @variable(model, pi[1:nscen], Bin)
@@ -437,6 +446,7 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
         analysis[:went_phase2] = false
         analysis[:lb] = NaN
         analysis[:ub] = NaN
+        analysis[:pricing_proven_optimal] = false
     end
 
     # Baseline Work reading before any solve this call — handles model reuse across CG iterations
@@ -446,11 +456,25 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
     catch
     end
 
-    # Phase 1: Quick optimal try
-    if isfinite(opt_worklimit) && opt_worklimit > 0.0
-        println("  Phase 1: Quick optimal try with $(opt_worklimit) work units")
+    # Detect time-mode from kwargs (CG core sets opt_time_limit>0 or a finite time_limit).
+    time_mode       = opt_time_limit > 0.0 || isfinite(time_limit)
+    pricing_wall_t0 = time()
+
+    # Phase 1: Quick optimal try.  Set EITHER WorkLimit (work mode) OR TimeLimit
+    # (time mode), never both.  Setting both would let whichever fires first end
+    # Phase 1 prematurely, which was the FL time-mode bug: WorkLimit=300 GWU
+    # would end FL pricing in seconds long before the TimeLimit was reached.
+    phase1_active = time_mode ? (opt_time_limit > 0.0) : (isfinite(opt_worklimit) && opt_worklimit > 0.0)
+    if phase1_active
         set_optimizer_attribute(model, "Heuristics", 1)
-        set_optimizer_attribute(model, "WorkLimit", opt_worklimit)
+        if time_mode
+            phase1_cap = isfinite(time_limit) ? min(opt_time_limit, time_limit) : opt_time_limit
+            println("  Phase 1: Quick optimal try with $(phase1_cap) s wall-clock")
+            set_optimizer_attribute(model, "TimeLimit", phase1_cap)
+        else
+            println("  Phase 1: Quick optimal try with $(opt_worklimit) work units")
+            set_optimizer_attribute(model, "WorkLimit", opt_worklimit)
+        end
         optimize!(model)
 
         try
@@ -472,11 +496,14 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
         end
         if termination_status(model) == MOI.OPTIMAL
             println("  Phase 1: Optimal solution found")
+            if analysis !== nothing
+                analysis[:pricing_proven_optimal] = true
+            end
             # Extract only the optimal solution (not from pool)
             opt_obj = objective_value(model)
             opt_solution = value.(x_vars)
             rc_opt = opt_obj + dual_mu
-            
+
             if rc_opt > 1.0  # Positive reduced cost (improving)
                 println("  Phase 1: Optimal solution has positive reduced cost (rc = $(round(rc_opt, digits=4)))")
                 kept_solutions = [opt_solution]
@@ -519,14 +546,26 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
     end
 
     # Phase 2: Optimality push
-    heur_worklimit = work_limit - opt_worklimit
-    if isfinite(heur_worklimit) && heur_worklimit > 0.0
-        println("  Phase 2: Optimality push with $(heur_worklimit) work units")
+    # In time mode, gate on remaining wall-clock, NOT on isfinite(work_limit).
+    # (work_limit is Inf when the CG core is in :time_seconds mode, which would
+    # otherwise skip Phase 2 entirely.)  Mirror the Knapsack pattern.
+    phase2_active = time_mode ? (isfinite(time_limit) && time_limit > (time() - pricing_wall_t0)) :
+                                (isfinite(work_limit) && work_limit > pricing_work_units)
+    if phase2_active
         if analysis !== nothing
             analysis[:went_phase2] = true
         end
         set_optimizer_attribute(model, "MIPFocus", 0)
-        set_optimizer_attribute(model, "WorkLimit", heur_worklimit)
+        if time_mode
+            remaining_phase2_time = max(1.0, time_limit - (time() - pricing_wall_t0))
+            println("  Phase 2: Optimality push, cumulative TimeLimit = $(round(remaining_phase2_time, digits=1)) s")
+            set_optimizer_attribute(model, "TimeLimit", remaining_phase2_time)
+        else
+            # Gurobi's Work is cumulative on the model, so WorkLimit must be the
+            # cumulative target (work_limit), not the delta.
+            println("  Phase 2: Optimality push, cumulative WorkLimit = $(work_limit)")
+            set_optimizer_attribute(model, "WorkLimit", work_limit)
+        end
         optimize!(model)
         
         try
@@ -542,6 +581,9 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
         
         if termination_status(model) == MOI.OPTIMAL
             println("  Phase 2: Optimal solution found")
+            if analysis !== nothing
+                analysis[:pricing_proven_optimal] = true
+            end
             try
                 lb = MOI.get(backend(model), Gurobi.ModelAttribute("ObjBound"))
                 ub = MOI.get(backend(model), Gurobi.ModelAttribute("ObjVal"))
@@ -607,3 +649,114 @@ function af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, d
     return return_pricing_payload(Vector{Vector{Float64}}(), Float64[], pricing_work_units, return_nodes, model; analysis=analysis)
 end
 
+
+# =============================================================================
+# PRICING DISPATCHER (interface called by ColumnGenerationCore.jl)
+# Moved here from FacilityLocationAFDecomposition.jl on 2026-12-11; only the
+# branch-and-bound (BB / BB_F / BB_P) and standard MIP paths were kept. The
+# decomposition and grouped/Lagrangian/partition B&B paths are in archive/CCG/.
+# Requires BranchAndBound.jl (BBCache, branch_and_bound) to be included first.
+# =============================================================================
+
+function build_pricing_model_AF_FL(scenarios::Vector{Vector{Float64}}, dual_lambda::Vector{Float64}, dual_mu::Float64, problem_data::Dict, pricing_type::Int, work_limit::Float64, opt_worklimit::Float64, use_solution_pool::Bool, return_nodes::Bool, log_file::Union{String, Nothing}, iteration::Union{Int, Nothing}=nothing)
+    """Build and solve pricing subproblem for Facility Location - Assignment Formulation
+    
+    This is the interface function called by ColumnGenerationCore.jl
+    
+    Args:
+        scenarios: List of S scenarios
+        dual_lambda: Dual values from assignment constraints
+        dual_mu: Dual value from K constraint
+        problem_data: Dict containing problem data
+        pricing_type: 1 or 2
+        work_limit: Total work limit for pricing
+        opt_worklimit: Work limit for Phase 1 (Type 2 only)
+        use_solution_pool: Whether to use solution pool
+        return_nodes: Whether to return B&B node count
+        log_file: Optional log file path
+    
+    Returns:
+        (solutions, objectives, work_units) or (solutions, objectives, work_units, nodes) if return_nodes=true
+    """
+    nloc = problem_data["nloc"]
+    ncust = problem_data["ncust"]
+    capacity = problem_data["capacity"]
+    cost = problem_data["cost"]
+    fixedcost = problem_data["fixedcost"]
+    unmet_pen = problem_data["unmet_pen"]
+    scaling_factor = problem_data["scaling_factor"]
+    
+    nscen = length(scenarios)
+    
+    # ------------------------------------------------------------------
+    # Branch-and-bound pricing path
+    # ------------------------------------------------------------------
+    if get(problem_data, "use_bb_pricing", false) == true
+        analysis = Dict{Symbol,Any}()
+        if !haskey(problem_data, "bb_cache")
+            problem_data["bb_cache"] = BBCache()
+            println("  [BB pricing] Initializing BB cache (first CG iteration)")
+        else
+            println("  [BB pricing] Reusing BB cache ($(length(problem_data["bb_cache"])) nodes cached)")
+        end
+
+        log_file_bb = log_file !== nothing ? replace(log_file, ".log" => "_BB_iter$(iteration !== nothing ? iteration : 0).log") : nothing
+
+        branching_strategy = get(problem_data, "bb_branching_strategy", "F")
+        # Forward CG's remaining wall-clock (stashed by the CG core when
+        # budget_type=:time_seconds) so BB honors both work and time budgets.
+        bb_time_limit = get(problem_data, "cg_time_limit", Inf)
+        bb_wall_t0 = time()
+        x_star, L_hat, UB_final, gap_final, problem_data["bb_cache"], bb_work, bb_nodes, bb_hit_rate =
+            branch_and_bound(problem_data, scenarios, dual_lambda;
+                work_limit=work_limit,
+                time_limit=bb_time_limit,
+                cache=problem_data["bb_cache"],
+                log_file=log_file_bb,
+                branching_strategy=branching_strategy)
+
+        analysis[:bb_lb]             = L_hat
+        analysis[:bb_ub]             = UB_final
+        analysis[:bb_gap]            = gap_final
+        analysis[:bb_nodes_processed] = bb_nodes
+        analysis[:bb_cache_hit_rate] = bb_hit_rate
+        analysis[:bb_cache_size]     = length(problem_data["bb_cache"])
+        # Uniform "pricing upper bound" alias so downstream (Farley LP-bound
+        # calc in ColumnGenerationCore.jl) can read `:pricing_ub` whether
+        # pricing was standard MIP or BB. Matches KnapsackAF.jl:362.
+        analysis[:pricing_ub]        = UB_final
+        # Wall-time for the BB call so CG core's per-iter pricing_runtime is
+        # nonzero for BB pricing (return_pricing_payload's Runtime auto-fill
+        # only works for Gurobi models, which BB doesn't create).
+        analysis[:runtime]           = time() - bb_wall_t0
+
+        solutions  = [float.(x_star)]
+        objectives = [L_hat]
+        if return_nodes
+            return solutions, objectives, bb_work, bb_nodes, analysis
+        else
+            return solutions, objectives, bb_work, analysis
+        end
+    end
+
+    if pricing_type == 1
+        # Calculate m^s values
+        m_values = calculate_m_values_FL(scenarios, dual_lambda, problem_data)
+
+        # Solve Type 1
+        analysis = Dict{Symbol,Any}()
+        cg_time_limit = get(problem_data, "cg_time_limit", Inf)
+        return af_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, m_values, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost;
+                                   use_solution_pool=use_solution_pool, return_nodes=return_nodes, work_limit=work_limit, time_limit=cg_time_limit, analysis=analysis, log_file=log_file, iteration=iteration)
+    elseif pricing_type == 2
+        # Solve Type 2 (standard MIP)
+        m_values = zeros(nscen)
+        analysis = Dict{Symbol,Any}()
+        cg_time_limit     = get(problem_data, "cg_time_limit", Inf)
+        cg_opt_time_limit = get(problem_data, "cg_opt_time_limit", -1.0)
+        return af_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, m_values, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost;
+                                   use_solution_pool=use_solution_pool, return_nodes=return_nodes, work_limit=work_limit, opt_worklimit=opt_worklimit, time_limit=cg_time_limit, opt_time_limit=cg_opt_time_limit, analysis=analysis, log_file=log_file, iteration=iteration, pricing_cache=problem_data)
+    else
+        error("Invalid pricing_type. Use 1 or 2.")
+    end
+end

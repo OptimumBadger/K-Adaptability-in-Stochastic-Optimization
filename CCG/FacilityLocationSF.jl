@@ -244,7 +244,7 @@ end
 # PRICING SUBPROBLEM (Type 1) - SF
 # =============================================================================
 
-function sf_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; use_solution_pool::Bool=true, return_nodes::Bool=false, work_limit::Float64=Inf, opt_worklimit::Float64=DEFAULT_OPT_WORKLIMIT, log_file=nothing, iteration=nothing)
+function sf_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; use_solution_pool::Bool=true, return_nodes::Bool=false, work_limit::Float64=Inf, opt_worklimit::Float64=DEFAULT_OPT_WORKLIMIT, analysis::Dict{Symbol,Any}=Dict{Symbol,Any}(), log_file=nothing, iteration=nothing)
     """Solve SF Pricing Type 1 - Generate new subset of scenarios (solve to optimality with work limit)
     
     Returns:
@@ -331,10 +331,10 @@ function sf_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda
     # Check termination status and collect solutions
     if termination_status(model) == MOI.OPTIMAL
         kept_solutions, kept_objs = collect_pool_rc_cap10(model, pi, dual_mu, use_solution_pool, "SF")
-        return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model)
+        return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model; analysis=analysis)
     else
         kept_solutions, kept_objs = collect_pool_rc_cap10(model, pi, dual_mu, use_solution_pool, "SF")
-        return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model)
+        return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model; analysis=analysis)
     end
 end
 
@@ -377,7 +377,10 @@ function sf_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda
     
     # Decision Variables
     @variable(model, x[1:nloc], Bin)  # Binary: facility open/closed (first-stage)
-    @variable(model, x_s[1:nloc, 1:nscen], Bin)  # Binary copies: facility open/closed for scenario s
+    # Per-scenario copy: continuous in [0,1]. Integrality is implied — the
+    # linking rows force x_s = x when pi[s]=1 and x_s = 0 when pi[s]=0, so with
+    # x and pi binary there is nothing left to branch on (paper eq. 0 <= q^s <= 1*pi_s).
+    @variable(model, x_s[1:nloc, 1:nscen] >= 0)  # Per-scenario copies: integrality implied
     @variable(model, y[1:nloc, 1:ncust, 1:nscen] >= 0)  # Flow: y[i,j,s]
     @variable(model, b[1:ncust, 1:nscen] >= 0)  # Unmet demand: b[j,s]
     @variable(model, pi[1:nscen], Bin)  # Binary: scenario selection π^s
@@ -424,18 +427,31 @@ function sf_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda
         
         # Check for RC-improving solutions
         if termination_status(model) == MOI.OPTIMAL
-            kept_solutions, kept_objs = collect_pool_rc_cap10(model, pi, dual_mu, use_solution_pool, "SF")
+            # Phase 1 proved pricing optimality: add ONLY the incumbent (the single
+            # optimal column), not up to 10 pool entries. The pool entries would
+            # necessarily be sub-optimal by construction and would only inflate
+            # the master. For SF, the pricing objective IS the reduced cost, so
+            # "improving" is obj < -convergence_tol.
+            best_obj = objective_value(model)
+            kept_solutions = Vector{Vector{Float64}}()
+            kept_objs = Float64[]
+            if best_obj < -0.01
+                push!(kept_solutions, collect(Float64, value.(pi)))
+                push!(kept_objs, best_obj)
+            end
             if !isempty(kept_solutions)
                 if !isempty(analysis); analysis[:went_phase2] = false; end
-                return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model)
+                return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model; analysis=analysis)
             else
-                # No RC-improving solutions, proceed to Phase 2
+                # No RC-improving solutions (converged on this iteration); skip Phase 2.
             end
         else
+            # Phase 1 did NOT prove optimality (hit opt_worklimit): fall back to
+            # returning up to 10 improving pool entries as a heuristic.
             kept_solutions, kept_objs = collect_pool_rc_cap10(model, pi, dual_mu, use_solution_pool, "SF")
             if !isempty(kept_solutions)
                 if !isempty(analysis); analysis[:went_phase2] = false; end
-                return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model)
+                return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model; analysis=analysis)
             end
         end
     end
@@ -456,11 +472,11 @@ function sf_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda
         end
         
         kept_solutions, kept_objs = collect_pool_rc_cap10(model, pi, dual_mu, use_solution_pool, "SF")
-        return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model)
+        return return_pricing_payload(kept_solutions, kept_objs, pricing_work_units, return_nodes, model; analysis=analysis)
     end
-    
+
     # Fallback if no work limits set
-    return return_pricing_payload(Vector{Vector{Float64}}(), Float64[], pricing_work_units, return_nodes, model)
+    return return_pricing_payload(Vector{Vector{Float64}}(), Float64[], pricing_work_units, return_nodes, model; analysis=analysis)
 end
 
 # =============================================================================
@@ -483,12 +499,12 @@ function build_pricing_model_SF_FL(scenarios::Vector{Vector{Float64}}, dual_lamb
     unmet_pen = problem_data["unmet_pen"]
     scaling_factor = problem_data["scaling_factor"]
     
+    analysis = Dict{Symbol,Any}()
     if pricing_type == 1
-        return sf_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; 
-                                   use_solution_pool=use_solution_pool, return_nodes=return_nodes, work_limit=work_limit, opt_worklimit=opt_worklimit, log_file=log_file, iteration=iteration)
+        return sf_pricing_type1_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost;
+                                   use_solution_pool=use_solution_pool, return_nodes=return_nodes, work_limit=work_limit, opt_worklimit=opt_worklimit, analysis=analysis, log_file=log_file, iteration=iteration)
     elseif pricing_type == 2
-        analysis = Dict{Symbol,Any}()
-        return sf_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost; 
+        return sf_pricing_type2_FL(nloc, ncust, capacity, cost, scenarios, dual_lambda, dual_mu, unmet_pen, scaling_factor, fixedcost;
                                    use_solution_pool=use_solution_pool, return_nodes=return_nodes, work_limit=work_limit, opt_worklimit=opt_worklimit, analysis=analysis, log_file=log_file, iteration=iteration)
     else
         error("Invalid pricing_type. Use 1 or 2.")
