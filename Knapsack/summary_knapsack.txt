@@ -1,0 +1,130 @@
+KNAPSACK EXPERIMENT SUMMARY
+============================
+
+GOAL
+----
+Replicate Malaguti et al. experiments on stochastic knapsack (KS) and
+multidimensional knapsack (MK) problems to benchmark our approach against theirs.
+
+INSTANCE GENERATION (done)
+---------------------------
+Based on Malaguti paper:
+- KS: per scenario, profits and weights ~ Uniform(0,1), capacity = 0.75 * sum(weights),
+  all rounded to 3 decimal places.
+- MK: same as KS but with 5 weight dimensions and 5 capacity constraints per scenario.
+
+Parameters:
+- n (items)     : {10, 15}
+- S (scenarios) : {10, 15, 20}
+- 10 instances per (n, S) combination
+- Total: 60 KS + 60 MK instances
+
+K (number of items to select) is a solver parameter, not an instance parameter.
+K in {2, 3, 4, 5} will be tested on each instance at solve time.
+
+Files:
+- Generator : Knapsack/generate_instances.jl
+- Instances : Knapsack/instances/KS/KS_n{n}_S{S}_{1..10}.txt
+              Knapsack/instances/MK/MK_n{n}_S{S}_{1..10}.txt
+
+Instance file format (KS):
+  n=10 S=10
+  # scenario 1
+  profits: ...
+  weights: ...
+  capacity: ...
+
+Instance file format (MK):
+  n=10 S=10 dims=5
+  # scenario 1
+  profits: ...
+  weights_1: ... weights_2: ... weights_3: ... weights_4: ... weights_5: ...
+  capacity_1: ... capacity_2: ... capacity_3: ... capacity_4: ... capacity_5: ...
+
+WS SAMPLE GENERATION (done)
+---------------------------
+For each instance, each scenario is solved independently as a deterministic
+knapsack/MK (wait-and-see). The binary solution vector for each scenario is stored.
+
+Files:
+- KS solver  : Knapsack/WSK_Samples.jl
+- MK solver  : Knapsack/WSMK_Samples.jl
+- KS output  : Samples/Knapsack/KS/KS_n{n}_S{S}_{inst}.txt
+- MK output  : Samples/Knapsack/MK/MK_n{n}_S{S}_{inst}.txt
+
+Output file format (KS):
+  n=10 S=10
+  # scenario 1
+  solution: 0 1 1 1 0 1 1 1 1 1
+  ...
+
+Output file format (MK):
+  n=10 S=10 dims=5
+  # scenario 1
+  solution: 0 1 1 1 0 1 1 1 1 1
+  ...
+
+ASSIGNMENT PHASE (done)
+-----------------------
+For each instance, loads WS binary vectors, computes a profit matrix over all
+(scenario, solution) pairs, then solves a REF MIP to select K policies that
+maximise average profit.
+
+Key design choice: infeasible (scenario, solution) pairs (weight exceeds capacity)
+get 0 profit rather than being excluded, so the REF is always feasible.
+
+File   : Knapsack/Heuristic/Assignment_Phase.jl
+Usage  : include("Assignment_Phase.jl") then call assignment_phase(inst, bvec, K, :KS/:MK)
+Output : Samples/Knapsack/Selected_Candidates/{KS,MK}/{inst}_K{K}.txt
+         Samples/Knapsack/Feasible_Solutions/{KS,MK}/{inst}_K{K}_T{T}.txt
+
+Functions:
+  Calculations_For_Extensive_Form_KS/MK — compute S x l profit matrix (no MIP needed)
+  Reformulated_Extensive_Form            — select K policies via MIP (maximise avg profit)
+
+EVALUATION PHASE (done)
+-----------------------
+For each instance, loads WS binary vectors and computes WS profit per scenario
+(profit of each scenario's own optimal solution). Then loads K selected policies,
+evaluates each against every scenario (pure arithmetic, no LP), takes the best
+per scenario as model profit, and reports gap = (WS - model) / WS.
+
+No LP needed: profit is deterministic once binary vector and scenario are fixed.
+
+File   : Knapsack/Heuristic/Evaluation_Phase.jl
+Usage  : include("Evaluation_Phase.jl") then call evaluation_phase(inst, ws_bvec, sel_pol, K, :KS/:MK)
+Output : Results/Knapsack/{KS,MK}/{inst}_K{K}.json
+
+Key functions:
+  compute_ws_profits_{KS,MK}    — WS profit for each scenario
+  compute_model_profits_{KS,MK} — best-of-K profit for each scenario
+  load_selected_policies         — reads plain space-separated rows (Assignment Phase output)
+
+COMPACT FORMULATION (done)
+--------------------------
+Two formulations for exact solution of the stochastic knapsack problem.
+
+File   : Compact/Compact_Knapsack.jl
+Output : Results/Knapsack/Compact/{KS,MK}/{formulation}_{inst}_K{K}.json
+
+Formulation 1 — Compact (bilinear):
+  Variables : x[i,k] ∈ {0,1}, w[k,s] ∈ {0,1}
+  Objective : Max (1/S) Σ profits[s][i] · w[k,s] · x[i,k]   (bilinear, NonConvex=2)
+  C1 : Σ_k w[k,s] = 1
+  C2 : knapsack feasibility via big-M when w[k,s]=0
+
+Formulation 2 — New Compact (linearised):
+  Variables : x[i,k], q[i,s], w[k,s] ∈ {0,1}
+  Objective : Max (1/S) Σ profits[s][i] · q[i,s]             (linear)
+  C1 : Σ_k w[k,s] = 1
+  C2 : knapsack feasibility on q per scenario
+  C3 : cluster consistency  x[i,k] − q[i,s] ∈ [w[k,s]−1, 1−w[k,s]]
+
+Time limit : 600 seconds (both formulations)
+CLI        : julia Compact_Knapsack.jl <KS|MK> <instance> <K> [1|2] [time_limit]
+Gap        : (WS − compact_obj) / WS, auto-computed if WS binary vectors present
+
+NEXT STEPS
+----------
+- Write run scripts to batch-run compact formulation over all instances and K values
+- Write batch runner for assignment + evaluation phases
