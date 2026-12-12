@@ -1,6 +1,11 @@
 # CG_AF_FL.jl
 # Entry point for Facility Location Column Generation
-# Usage: julia CG_AF_FL.jl <instance_file> <scenarios_file> <binary_vectors_file> <L> <S> <K> [decomp_mode] [subproblem_cuts] [use_mip_bigM] [pricing_type] [unmet_pen] [scaling_factor] [capacity_factor] [total_work_budget]
+# Usage: julia CG_AF_FL.jl <instance_file> <scenarios_file> <binary_vectors_file> <L> <S> <K> [pricing_mode] [unused] [unused] [pricing_type] [unmet_pen] [scaling_factor] [capacity_factor] [total_work_budget] [work|time]
+#
+# Pricing modes: "" (standard MIP) | BB / BB_F (B&B, most-fractional) | BB_P (B&B, product branching).
+# Decomposition modes 1-7 and BB_G/BB_GP/BB_L/BB_PB/BB_LG were archived to archive/CCG/ on
+# 2026-12-11; ARGS[8-9] (their subproblem_cuts / use_mip_bigM flags) are accepted but ignored
+# so existing argument files keep their positions.
 
 using Printf
 using Dates
@@ -9,7 +14,7 @@ using Dates
 include("CGUtilities.jl")
 include("AssignmentFormulation.jl")
 include("BranchAndBound.jl")
-include("FacilityLocationAFDecomposition.jl")
+include("FacilityLocationAF.jl")
 
 # =============================================================================
 # JSON OUTPUT HELPERS
@@ -76,9 +81,10 @@ end
 # =============================================================================
 
 if abspath(PROGRAM_FILE) == @__FILE__
+    start_time = time()   # wall-clock, used to record `elapsed_seconds` in the summary JSON
     if length(ARGS) < 6
         println("❌ Error: Incorrect number of arguments!")
-        println("Usage: julia CG_AF_FL.jl <instance_file> <scenarios_file> <binary_vectors_file> <L> <S> <K> [decomp_mode] [subproblem_cuts] [use_mip_bigM] [pricing_type] [unmet_pen] [scaling_factor] [capacity_factor] [total_work_budget]")
+        println("Usage: julia CG_AF_FL.jl <instance_file> <scenarios_file> <binary_vectors_file> <L> <S> <K> [pricing_mode] [unused] [unused] [pricing_type] [unmet_pen] [scaling_factor] [capacity_factor] [total_work_budget] [work|time]")
         println("\nArguments:")
         println("  instance_file: Instance file path (e.g., Facility_Location/instances/cap91.txt)")
         println("  scenarios_file: File containing SAA samples (e.g., Samples/FL/Scenarios/S300_bernoulli.txt)")
@@ -86,23 +92,18 @@ if abspath(PROGRAM_FILE) == @__FILE__
         println("  L: Number of candidate policies to use (first L from binary_vectors_file)")
         println("  S: Number of scenarios to use (first S from scenarios_file)")
         println("  K: Number of solutions to select")
-        println("  decomp_mode: (optional) Decomposition mode — if omitted, runs standard MIP pricing")
-        println("               1 = Simple LP-based decomposition")
-        println("               2 = Dual-based unfixing decomposition")
-        println("               3 = Partial MIP with F1=open facilities, F0=empty")
-        println("               4 = Partial MIP with random subsets of F0 and F1")
-        println("               5 = Gap-based dual unfixing (unfix until sum|dual| < gap)")
-        println("               6 = Iterative single-variable unfixing (LP duals + partial MIP cuts)")
-        println("  subproblem_cuts: true/false — add valid inequalities to recourse subproblems (default: false)")
-        println("  use_mip_bigM: true/false — use MIP-based big-M for Cut 34; false uses analytical formula (default: false)")
+        println("  pricing_mode: (optional, arg 7) empty or omitted = standard MIP pricing")
+        println("               BB / BB_F = branch-and-bound pricing, most-fractional branching")
+        println("               BB_P      = branch-and-bound pricing, product/sensitivity branching")
+        println("  args 8-9: unused (kept so existing argument files keep their positions)")
         println("  pricing_type: 1 or 2 (default: 2)")
         println("  unmet_pen: Unmet demand penalty (default: 15.0)")
         println("  scaling_factor: Scaling factor for transportation cost (default: 0.2)")
         println("  capacity_factor: Capacity factor (default: 0.3)")
         println("  total_work_budget: Total work unit cap for CG (default: 30000.0)")
         println("\nExamples:")
-        println("  Standard MIP:   julia CG_AF_FL.jl Facility_Location/instances/cap91.txt Samples/FL/Scenarios/S300_bernoulli.txt Samples/FL/Binary_vectors/B300_bernoulli.txt 50 30 2")
-        println("  Decomposition:  julia CG_AF_FL.jl Facility_Location/instances/cap91.txt Samples/FL/Scenarios/S300_bernoulli.txt Samples/FL/Binary_vectors/B300_bernoulli.txt 50 30 2 6")
+        println("  Standard MIP:   julia CG_AF_FL.jl ... 300 25 2")
+        println("  B&B pricing:    julia CG_AF_FL.jl ... 300 25 2 BB_F false false 2 15.0 0.2 0.3 30000")
         exit(1)
     end
     
@@ -151,35 +152,38 @@ if abspath(PROGRAM_FILE) == @__FILE__
     end
     
     # Parse optional arguments
+    # Arg 7: pricing mode ("" = standard MIP, BB/BB_F/BB_P = branch-and-bound)
     arg7 = length(ARGS) > 6 ? uppercase(strip(ARGS[7])) : ""
-    use_bb_pricing = arg7 in ("BB", "BB_F", "BB_P")
-    bb_branching_strategy = arg7 == "BB_P" ? "P" : "F"
-    use_decomp = length(ARGS) > 6 && !use_bb_pricing && !isempty(arg7)
-    decomp_mode = use_decomp ? parse(Int, arg7) : 0
-    subproblem_cuts = length(ARGS) > 7 ? parse_bool_flag(ARGS[8]) : false
-    use_mip_bigM = length(ARGS) > 8 ? parse_bool_flag(ARGS[9]) : false
-    pricing_type = length(ARGS) > 9 ? parse(Int, ARGS[10]) : 2
-    unmet_pen = length(ARGS) > 10 ? parse(Float64, ARGS[11]) : 15.0
-    scaling_factor = length(ARGS) > 11 ? parse(Float64, ARGS[12]) : 0.2
-    capacity_factor = length(ARGS) > 12 ? parse(Float64, ARGS[13]) : 0.3
-    total_work_budget = length(ARGS) > 13 ? parse(Float64, ARGS[14]) : 30000.0
-    num_init_cuts = 0  # warm-start cuts disabled
-
-    # Validate decomp_mode only when decomposition is requested
-    if use_decomp && !(decomp_mode in [1, 2, 3, 4, 5, 6, 7]) && !use_bb_pricing
-        println("❌ Error: decomp_mode must be 1, 2, 3, 4, 5, 6, or 7!")
-        println("  1 = Simple LP-based decomposition")
-        println("  2 = Dual-based unfixing decomposition")
-        println("  3 = Partial MIP with F1=open facilities, F0=empty")
-        println("  4 = Partial MIP with random subsets of F0 and F1")
-        println("  5 = Gap-based dual unfixing (unfix until sum|dual| < gap)")
-        println("  6 = Iterative single-variable unfixing (LP duals + partial MIP cuts)")
-        println("  7 = Sequential unfixing heuristic (Cut 32 region only, fixed order)")
+    if !(arg7 in ("", "BB", "BB_F", "BB_P"))
+        println("❌ Error: unsupported pricing mode '$arg7'. Use empty (standard MIP), BB, BB_F or BB_P.")
+        println("   Decomposition modes 1-7 and BB_G/BB_GP/BB_L/BB_PB/BB_LG were archived to archive/CCG/.")
         exit(1)
     end
+    use_bb_pricing        = arg7 in ("BB", "BB_F", "BB_P")
+    bb_branching_strategy = arg7 == "BB_P" ? "P" : "F"
 
-    use_simple_decomp = decomp_mode == 1
-    
+    # Args 8-9 (subproblem_cuts, use_mip_bigM) only affected the archived decomposition
+    # modes; they are skipped but keep their positions.
+    pricing_type      = length(ARGS) > 9  ? parse(Int, ARGS[10])       : 2
+    unmet_pen         = length(ARGS) > 10 ? parse(Float64, ARGS[11])   : 15.0
+    scaling_factor    = length(ARGS) > 11 ? parse(Float64, ARGS[12])   : 0.2
+    capacity_factor   = length(ARGS) > 12 ? parse(Float64, ARGS[13])   : 0.3
+    total_work_budget = length(ARGS) > 13 ? parse(Float64, ARGS[14])   : 30000.0
+
+    # ARGS[15]: budget mode. "work" (default; ARGS[14] is total_work_budget in GWU)
+    # or "time" (ARGS[14] is reinterpreted as total_time_budget_s in seconds).
+    # Mirrors CG_AF_Knapsack.jl:89-102.
+    budget_mode_str     = length(ARGS) > 14 ? lowercase(strip(ARGS[15])) : "work"
+    if !(budget_mode_str in ("work", "time"))
+        error("ARGS[15] must be \"work\" or \"time\", got \"$budget_mode_str\"")
+    end
+    budget_type         = budget_mode_str == "time" ? :time_seconds : :work_units
+    total_time_budget_s = budget_type == :time_seconds ? total_work_budget : Inf
+    opt_time_limit_s    = 300.0   # Phase-1 cap = 5 min in time mode (FL pricing is slower than Knapsack)
+    if budget_type == :time_seconds
+        total_work_budget = Inf   # reset WU budget so the WU path never triggers termination
+    end
+
     # Validate pricing_type
     if !(pricing_type in [1, 2])
         println("❌ Error: pricing_type must be 1 or 2!")
@@ -194,28 +198,10 @@ if abspath(PROGRAM_FILE) == @__FILE__
     println("Binary vectors file: $binary_vectors_file")
     println("Parameters: L=$L, S=$S, K=$K, pricing_type=$pricing_type")
     println("Problem parameters: unmet_pen=$unmet_pen, scaling_factor=$scaling_factor, capacity_factor=$capacity_factor")
-    decomp_mode_str = if use_bb_pricing
-        "branch-and-bound pricing (branching: $(bb_branching_strategy == "P" ? "product/sensitivity" : "most-fractional"))"
-    elseif !use_decomp
-        "standard MIP pricing (no decomposition)"
-    elseif decomp_mode == 1
-        "decomposition mode 1: simple LP-based"
-    elseif decomp_mode == 2
-        "decomposition mode 2: dual-based unfixing"
-    elseif decomp_mode == 3
-        "decomposition mode 3: partial MIP (F1=open, F0=empty)"
-    elseif decomp_mode == 4
-        "decomposition mode 4: partial MIP (random F0/F1)"
-    elseif decomp_mode == 5
-        "decomposition mode 5: gap-based dual unfixing"
-    elseif decomp_mode == 6
-        "decomposition mode 6: iterative single-variable unfixing"
-    else  # decomp_mode == 7
-        "decomposition mode 7: sequential unfixing heuristic"
-    end
-    println("Pricing mode: $decomp_mode_str")
-    println("Subproblem cuts: $subproblem_cuts")
-    println("Use MIP big-M: $use_mip_bigM")
+    pricing_mode_str = use_bb_pricing ?
+        "branch-and-bound pricing (branching: $(bb_branching_strategy == "P" ? "product/sensitivity" : "most-fractional"))" :
+        "standard MIP pricing"
+    println("Pricing mode: $pricing_mode_str")
     println("="^80)
     println()
     
@@ -227,11 +213,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
     println("✅ Instance loaded: $(fl_data["nloc"]) facilities, $(fl_data["ncust"]) customers")
     println()
     
-    # Load scenarios from file and slice first S
+    # Load scenarios from file
     println("Loading scenarios from file...")
     all_scenarios = load_scenarios_from_file(scenarios_file)
-    
-    # Validate S and slice first S scenarios
     if S > length(all_scenarios)
         error("❌ Error: Requested S = $S scenarios, but scenarios_file contains only $(length(all_scenarios)) scenarios.")
     end
@@ -250,20 +234,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     initial_binary_vectors = all_binary_vectors[1:L]
     println("✅ Loaded $(length(initial_binary_vectors)) binary vectors (first L from file)")
     println()
-    
-    # For decomposition: Load up to num_init_cuts binary vectors for warm-start cuts
-    if use_decomp && num_init_cuts > 0
-        all_initial_vectors = load_binary_vectors_from_file(binary_vectors_file)
-        num_vectors_to_use = min(num_init_cuts, length(all_initial_vectors))
-        initial_vectors_for_decomp = all_initial_vectors[1:num_vectors_to_use]
-        fl_data["initial_binary_vectors"] = initial_vectors_for_decomp
-        println("✅ Loaded $(length(initial_vectors_for_decomp)) initial binary vectors for decomposition cuts")
-        println()
-    elseif use_decomp
-        println("ℹ️  No initial binary vectors used for warm-start cuts (num_init_cuts=0)")
-        println()
-    end
-    
+
     # Extract f_s values from WS file
     println("Extracting f_s values (wait-and-see costs) from WS file...")
     # Determine WS file path from scenarios_file
@@ -307,15 +278,13 @@ if abspath(PROGRAM_FILE) == @__FILE__
     
     # Store f_s in problem_data
     fl_data["f_s"] = f_s
+    fl_data["instance"] = instance_file
     fl_data["S"] = S
     fl_data["K"] = K
-    fl_data["use_decomp"] = use_decomp
-    fl_data["use_simple_decomp"] = use_simple_decomp
-    fl_data["decomp_mode"] = decomp_mode
-    fl_data["subproblem_cuts"] = subproblem_cuts
-    fl_data["use_mip_bigM"] = use_mip_bigM
+    fl_data["use_decomp"] = false   # read by ColumnGenerationCore.jl
     fl_data["use_bb_pricing"] = use_bb_pricing
     fl_data["bb_branching_strategy"] = bb_branching_strategy
+    fl_data["binary_vectors"] = initial_binary_vectors
     
     # Create logs directory
     script_dir = @__DIR__
@@ -328,7 +297,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     # Generate log file names with timestamp
     timestamp = Dates.format(now(), "YYYYmmdd_HHMMSS")
     instance_name = replace(splitext(basename(instance_file))[1], "." => "_")
-    mode_tag = use_bb_pricing ? "BB_$(bb_branching_strategy)" : (use_decomp ? "M$(decomp_mode)" : "std")
+    mode_tag = use_bb_pricing ? "BB_$(bb_branching_strategy)" : "std"
     master_log_file = joinpath(logs_dir, "CG_AF_FL_$(instance_name)_L$(L)_S$(S)_K$(K)_$(mode_tag)_master_$(timestamp).log")
     pricing_log_file = joinpath(logs_dir, "CG_AF_FL_$(instance_name)_L$(L)_S$(S)_K$(K)_$(mode_tag)_pricing_$(timestamp).log")
     
@@ -336,21 +305,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
     pricing_type_str = if pricing_type == 1
         "Type 1"
     elseif pricing_type == 2
-        if !use_decomp
-            "Type 2 (Standard MIP)"
-        elseif decomp_mode == 1
-            "Type 2 (Decomposition - Simple LP-based)"
-        elseif decomp_mode == 2
-            "Type 2 (Decomposition - Dual-based Unfixing)"
-        elseif decomp_mode == 3
-            "Type 2 (Decomposition - Partial MIP F1=open, F0=empty)"
-        elseif decomp_mode == 4
-            "Type 2 (Decomposition - Partial MIP Random F0/F1)"
-        elseif decomp_mode == 5
-            "Type 2 (Decomposition - Gap-based Dual Unfixing)"
-        else  # decomp_mode == 6
-            "Type 2 (Decomposition - Iterative Single-Variable Unfixing)"
-        end
+        "Type 2 (Standard MIP)"
     else
         "Type $pricing_type"
     end
@@ -400,6 +355,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
         use_solution_pool = true,
         total_work_budget = total_work_budget,
         opt_worklimit = DEFAULT_OPT_WORKLIMIT,
+        budget_type = budget_type,
+        total_time_budget_s = total_time_budget_s,
+        opt_time_limit_s = opt_time_limit_s,
         master_log_file = master_log_file,
         pricing_log_file = pricing_log_file
     )
@@ -428,7 +386,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     
     # Write JSON outputs
     project_root = dirname(@__DIR__)
-    results_dir = joinpath(project_root, "Results", "Facility_Location")
+    # CCG_RESULTS_DIR redirects output (e.g. for test runs), as in the Knapsack drivers.
+    results_dir = get(ENV, "CCG_RESULTS_DIR", joinpath(project_root, "Results", "Facility_Location"))
     if !isdir(results_dir)
         mkpath(results_dir)
     end
@@ -443,6 +402,7 @@ if abspath(PROGRAM_FILE) == @__FILE__
         "S"                        => S,
         "K"                        => K,
         "pricing_type"             => pricing_type,
+        "status"                   => get(results, "status", "UNKNOWN"),
         "iterations"               => results["iterations"],
         "termination_iteration"    => get(results, "termination_iteration", results["iterations"]),
         "total_solutions_added"    => results["total_solutions_added"],
@@ -451,14 +411,21 @@ if abspath(PROGRAM_FILE) == @__FILE__
         "total_work_units"         => get(results, "total_work_units", nothing),
         "total_master_work_units"  => results["total_master_work_units"],
         "total_pricing_work_units" => results["total_pricing_work_units"],
-        "total_update_work_units"  => results["total_update_work_units"]
+        "total_update_work_units"  => results["total_update_work_units"],
+        # Timing (mirrors CG_AF_Knapsack.jl summary). `elapsed_seconds` = full driver
+        # wall-clock (includes I/O, model build, master/pricing/update solves, and
+        # writing the JSON). `total_*_runtime` are per-stage solver wall-times from
+        # the CG core.
+        "elapsed_seconds"          => time() - start_time,
+        "total_runtime"            => get(results, "total_runtime",         nothing),
+        "total_master_runtime"     => get(results, "total_master_runtime",  nothing),
+        "total_pricing_runtime"    => get(results, "total_pricing_runtime", nothing),
+        "total_update_runtime"     => get(results, "total_update_runtime",  nothing),
     )
 
     # Mode-specific summary fields
     if use_bb_pricing
         summary["bb_cache_size"] = get(fl_data, "bb_cache", Dict()) |> length
-    elseif use_decomp
-        summary["decomp_mode"] = decomp_mode
     else
         summary["phase2_iterations"] = get(results, "phase2_iterations", 0)
     end
