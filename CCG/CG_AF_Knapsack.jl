@@ -65,11 +65,15 @@ if abspath(PROGRAM_FILE) == @__FILE__
         println("  L            : number of initial vectors (first L from pool_file)")
         println("  pool_file    : path to binary vectors file for initial column pool")
         println("  work_budget  : total work unit cap (default 30000.0)")
-        println("  mode         : BB (most-fractional B&B) | BB_P (product-branching B&B) | omit for MIP pricing")
+        println("  work_budget  : reinterpreted as total seconds when budget mode is \"time\"")
+        println("  budget mode  : ARGS[8] = \"work\" (default) | \"time\"")
+        println("  mode         : BB (most-fractional B&B) | BB_P (product-branching B&B)")
+        println("                 BB_FA (most-fractional B&B, x_bar averaged only over scenarios with g_s < lambda_s*)")
+        println("                 omit for MIP pricing")
         println("\nExamples:")
-        println("  julia CCG/CG_AF_Knapsack.jl KS Knapsack/instances/KS/KS_n10_S10_1.txt 2 20 \"Samples/Knapsack/Binary_vectors/Heuristic_solution_pool/KS_n10_S100.txt\"")
-        println("  julia CCG/CG_AF_Knapsack.jl KS Knapsack/instances/KS/KS_n10_S10_1.txt 2 20 \"Samples/Knapsack/Binary_vectors/Heuristic_solution_pool/KS_n10_S100.txt\" 30000 BB")
-        println("  julia CCG/CG_AF_Knapsack.jl MK Knapsack/instances/MK/MK_n10_S10_1.txt 3 50 \"Samples/Knapsack/Binary_vectors/Heuristic_solution_pool/MK_n10_S100.txt\" 50000")
+        println("  julia CCG/CG_AF_Knapsack.jl KS Knapsack/instances/KS/KS_n10_S10_1.txt 2 20 \"Samples/Knapsack/instances/Binary_vectors/Heuristic_solution_pool/KS_n10_S100.txt\"")
+        println("  julia CCG/CG_AF_Knapsack.jl KS Knapsack/instances/KS/KS_n10_S10_1.txt 2 20 \"Samples/Knapsack/instances/Binary_vectors/Heuristic_solution_pool/KS_n10_S100.txt\" 30000 BB")
+        println("  julia CCG/CG_AF_Knapsack.jl MK Knapsack/instances/MK/MK_n10_S10_1.txt 3 50 \"Samples/Knapsack/instances/Binary_vectors/Heuristic_solution_pool/MK_n10_S100.txt\" 50000")
         exit(1)
     end
 
@@ -82,9 +86,27 @@ if abspath(PROGRAM_FILE) == @__FILE__
     total_work_budget = length(ARGS) >= 6 ? parse(Float64, ARGS[6]) : 30000.0
 
     arg7                = length(ARGS) >= 7 ? uppercase(strip(ARGS[7])) : ""
-    use_bb_pricing      = arg7 in ("BB", "BB_F", "BB_P")
-    bb_branching_strategy = arg7 == "BB_P" ? "P" : "F"
-    mode_tag            = use_bb_pricing ? (bb_branching_strategy == "P" ? "BB_P" : "BB") : "std"
+    use_bb_pricing      = arg7 in ("BB", "BB_F", "BB_P", "BB_FA")
+    bb_branching_strategy = arg7 == "BB_P"  ? "P"  :
+                            arg7 == "BB_FA" ? "FA" : "F"
+    mode_tag            = !use_bb_pricing              ? "std"   :
+                          bb_branching_strategy == "P"  ? "BB_P"  :
+                          bb_branching_strategy == "FA" ? "BB_FA" : "BB"
+
+    # ARGS[8]: budget mode. Either "work" (default; ARGS[6] is total_work_budget in GWU)
+    #          or "time" (ARGS[6] is reinterpreted as total_time_budget_s in seconds).
+    budget_mode_str     = length(ARGS) >= 8 ? lowercase(strip(ARGS[8])) : "work"
+    if !(budget_mode_str in ("work", "time"))
+        error("ARGS[8] must be \"work\" or \"time\", got \"$budget_mode_str\"")
+    end
+    budget_type         = budget_mode_str == "time" ? :time_seconds : :work_units
+    total_time_budget_s = budget_type == :time_seconds ? total_work_budget : Inf
+    opt_time_limit_s    = 1800.0  # Phase-1 cap = 30 min in time mode
+    if budget_type == :time_seconds
+        # In time mode, ARGS[6] semantically = seconds. Reset the WU budget to Inf
+        # so the WU path never triggers termination.
+        total_work_budget = Inf
+    end
 
     println("="^70)
     println("COLUMN GENERATION — KNAPSACK  ($problem_type_str)")
@@ -93,8 +115,15 @@ if abspath(PROGRAM_FILE) == @__FILE__
     println("K            : $K")
     println("L            : $L")
     println("Pool file    : $(basename(pool_file))")
-    println("Work budget  : $total_work_budget")
-    println("Pricing mode : $(use_bb_pricing ? "branch-and-bound (branching: $(bb_branching_strategy == "P" ? "product/sensitivity" : "most-fractional"))" : "MIP")")
+    if budget_type == :time_seconds
+        println("Time budget  : $(total_time_budget_s) s   (opt Phase-1 cap: $(opt_time_limit_s) s)")
+    else
+        println("Work budget  : $total_work_budget")
+    end
+    bb_branching_desc = bb_branching_strategy == "P"  ? "product/sensitivity" :
+                        bb_branching_strategy == "FA" ? "most-fractional, lambda*-active set" :
+                                                        "most-fractional"
+    println("Pricing mode : $(use_bb_pricing ? "branch-and-bound (branching: $bb_branching_desc)" : "MIP")")
     if use_bb_pricing
         nthr = Threads.nthreads()
         println("Julia threads: $nthr  (CPU threads available: $(Sys.CPU_THREADS))")
@@ -123,11 +152,17 @@ if abspath(PROGRAM_FILE) == @__FILE__
 
     # ── Load WS binary vectors (for WS profit computation only) ───────────────
     ws_subdir = occursin("KS_Large", instance_file) ? "KS_Large" : problem_type_str
-    ws_file = joinpath(project_root, "Samples", "Knapsack", "Binary_vectors",
-                       ws_subdir, "$(inst_tag).txt")
-    if !isfile(ws_file)
-        error("WS binary vectors file not found: $ws_file")
+    ws_candidates = [
+        joinpath(project_root, "Samples", "Knapsack", "Binary_vectors",
+                 ws_subdir, "$(inst_tag).txt"),
+        joinpath(project_root, "Samples", "Knapsack", "instances", "Binary_vectors",
+                 ws_subdir, "$(inst_tag).txt"),
+    ]
+    ws_idx = findfirst(isfile, ws_candidates)
+    if ws_idx === nothing
+        error("WS binary vectors file not found. Tried:\n  " * join(ws_candidates, "\n  "))
     end
+    ws_file = ws_candidates[ws_idx]
     ws_binary_vectors = load_binary_vectors(ws_file)
     println("Loaded $(length(ws_binary_vectors)) WS binary vectors (for profit evaluation)")
 
@@ -170,7 +205,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
         "use_decomp"           => false,
         "convergence_tol"      => 0.01,
         "use_bb_pricing"       => use_bb_pricing,
-        "bb_branching_strategy" => bb_branching_strategy
+        "bb_branching_strategy" => bb_branching_strategy,
+        # Names the per-node BB trace files when BB_LOG=1 (see BranchAndBoundCore).
+        "bb_log_tag"           => "$(inst_tag)_K$(K)_L$(L)_$(mode_tag)"
     )
 
     # ── Log files ─────────────────────────────────────────────────────────────
@@ -211,6 +248,9 @@ if abspath(PROGRAM_FILE) == @__FILE__
         use_solution_pool   = true,
         total_work_budget   = total_work_budget,
         opt_worklimit       = 300.0,
+        budget_type         = budget_type,
+        total_time_budget_s = total_time_budget_s,
+        opt_time_limit_s    = opt_time_limit_s,
         master_log_file     = master_log_file,
         pricing_log_file    = pricing_log_file,
         convergence_tol     = 0.01
@@ -236,10 +276,17 @@ if abspath(PROGRAM_FILE) == @__FILE__
     println("Solutions added     : $(results["total_solutions_added"])")
     println("Master work units   : $(round(results["total_master_work_units"], digits=2))")
     println("Pricing work units  : $(round(results["total_pricing_work_units"], digits=2))")
+    println("Master runtime  (s) : $(round(get(results, "total_master_runtime", 0.0),  digits=4))")
+    println("Pricing runtime (s) : $(round(get(results, "total_pricing_runtime", 0.0), digits=4))")
+    println("Update  runtime (s) : $(round(get(results, "total_update_runtime", 0.0),  digits=4))")
+    println("Total Gurobi runtime: $(round(get(results, "total_runtime", 0.0),         digits=4)) s")
     println("="^70)
 
     # ── Save results ──────────────────────────────────────────────────────────
-    results_dir = joinpath(project_root, "Results", "Knapsack", "CG", problem_type_str)
+    # CCG_RESULTS_DIR redirects output away from the canonical tree so a sweep
+    # can be re-run without overwriting existing JSONs. Unset => unchanged.
+    results_dir = get(ENV, "CCG_RESULTS_DIR",
+                      joinpath(project_root, "Results", "Knapsack", "CG", problem_type_str))
     mkpath(results_dir)
 
     elapsed = time() - start_time
@@ -263,8 +310,22 @@ if abspath(PROGRAM_FILE) == @__FILE__
         "total_master_work_units"  => results["total_master_work_units"],
         "total_pricing_work_units" => results["total_pricing_work_units"],
         "total_update_work_units"  => results["total_update_work_units"],
+        "total_runtime"            => get(results, "total_runtime", nothing),
+        "total_master_runtime"     => get(results, "total_master_runtime", nothing),
+        "total_pricing_runtime"    => get(results, "total_pricing_runtime", nothing),
+        "total_update_runtime"     => get(results, "total_update_runtime", nothing),
         "termination_iteration"    => get(results, "termination_iteration", results["iterations"]),
-        "elapsed_seconds"          => elapsed
+        "elapsed_seconds"          => elapsed,
+        # Farley/Lasdon LP-bound inputs (paper eq:ccg-lp-bound). Populated by
+        # ColumnGenerationCore.jl; captured here so post-hoc gap computation
+        # doesn't need to re-parse stdout logs.
+        "final_objective_lp"       => get(results, "final_objective_lp", nothing),
+        "final_dual_mu"            => get(results, "final_dual_mu",      nothing),
+        "final_pricing_ub"         => get(results, "final_pricing_ub",   nothing),
+        "selected_binary_vectors"  => let bv = get(results, "binary_vectors", nothing),
+                                          si = get(results, "selected_solutions", nothing)
+            (bv === nothing || si === nothing) ? nothing : [bv[i] for i in si]
+        end,
     )
 
     out_file  = joinpath(results_dir, "cg_kaf_$(inst_tag)_K$(K)_L$(L)_$(mode_tag).json")
